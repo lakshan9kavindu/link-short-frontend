@@ -5,6 +5,7 @@ export const authApi = {
   verifyEmail: (token) => axiosInstance.get('/api/auth/verify', { params: { token } }),
   login: (payload) => axiosInstance.post('/api/auth/login', payload),
   forgotPassword: (payload) => axiosInstance.post('/api/auth/forgot-password', payload),
+  resetPassword: (payload) => axiosInstance.post('/api/auth/reset-password', payload),
 };
 
 export default authApi;
