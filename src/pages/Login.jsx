@@ -11,6 +11,7 @@ import {
   Zap,
 } from 'lucide-react';
 import authApi from '../api/authApi';
+import { useAuth } from '../context/AuthContext';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -36,6 +37,7 @@ function validateForm({ email, password }) {
 
 export default function Login() {
   const navigate = useNavigate();
+  const { login } = useAuth();
   const [form, setForm] = useState({ email: '', password: '' });
   const [fieldErrors, setFieldErrors] = useState({});
   const [serverError, setServerError] = useState('');
@@ -72,13 +74,7 @@ export default function Login() {
       });
 
       const { token, user } = response.data || {};
-
-      if (token) {
-        localStorage.setItem('token', token);
-      }
-      if (user) {
-        localStorage.setItem('user', JSON.stringify(user));
-      }
+      login(token, user);
 
       navigate('/', { replace: true });
     } catch (error) {
