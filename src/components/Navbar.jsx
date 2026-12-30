@@ -1,9 +1,18 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Menu, X, Zap, Link as LinkIcon, ShieldCheck, BarChart3 } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Menu, X, Zap, Link as LinkIcon, ShieldCheck, BarChart3, LogOut } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const { user, isAuthenticated, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    setIsOpen(false);
+    navigate('/');
+  };
 
   return (
     <nav className="navbar fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-md border-b border-gray-100">
@@ -31,12 +40,30 @@ export default function Navbar() {
             <Link to="#about" className="text-gray-600 hover:text-blue-600 font-medium transition-colors">
               About
             </Link>
-            <Link to="/login" className="text-gray-600 hover:text-blue-600 font-medium transition-colors">
-              Login
-            </Link>
-            <Link to="/register" className="bg-blue-600 text-white px-5 py-2 rounded-lg font-medium hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/20">
-              Get Started
-            </Link>
+            {isAuthenticated ? (
+              <>
+                <span className="text-sm text-gray-600 max-w-40 truncate" title={user?.email}>
+                  {user?.name || user?.email}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex items-center gap-1.5 text-gray-600 hover:text-blue-600 font-medium transition-colors"
+                >
+                  <LogOut className="w-4 h-4" />
+                  Logout
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="text-gray-600 hover:text-blue-600 font-medium transition-colors">
+                  Login
+                </Link>
+                <Link to="/register" className="bg-blue-600 text-white px-5 py-2 rounded-lg font-medium hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/20">
+                  Get Started
+                </Link>
+              </>
+            )}
           </div>
 
           {/* Mobile menu button */}
@@ -62,12 +89,30 @@ export default function Navbar() {
             <Link to="#about" className="block px-4 py-2 text-gray-600 hover:bg-gray-50 rounded-lg">
               About
             </Link>
-            <Link to="/login" className="block px-4 py-2 text-gray-600 hover:bg-gray-50 rounded-lg">
-              Login
-            </Link>
-            <Link to="/register" className="block px-4 py-2 bg-blue-600 text-white text-center rounded-lg font-medium">
-              Get Started
-            </Link>
+            {isAuthenticated ? (
+              <>
+                <div className="px-4 py-2 text-sm text-gray-600 truncate" title={user?.email}>
+                  Signed in as {user?.name || user?.email}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full inline-flex items-center gap-1.5 px-4 py-2 text-gray-600 hover:bg-gray-50 rounded-lg"
+                >
+                  <LogOut className="w-4 h-4" />
+                  Logout
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="block px-4 py-2 text-gray-600 hover:bg-gray-50 rounded-lg">
+                  Login
+                </Link>
+                <Link to="/register" className="block px-4 py-2 bg-blue-600 text-white text-center rounded-lg font-medium">
+                  Get Started
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}
