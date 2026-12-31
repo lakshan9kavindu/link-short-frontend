@@ -2,18 +2,27 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
+  CalendarDays,
   Check,
   Copy,
   ExternalLink,
   Link as LinkIcon,
   LogOut,
+  MousePointerClick,
   Plus,
   RefreshCw,
   Trash2,
   Zap,
 } from 'lucide-react';
+import analyticsApi from '../api/analyticsApi';
 import linkApi from '../api/linkApi';
 import { useAuth } from '../context/AuthContext';
+
+const EMPTY_SUMMARY = {
+  totalLinks: 0,
+  totalClicks: 0,
+  clicksToday: 0,
+};
 
 function formatDate(value) {
   if (!value) return '—';
@@ -38,11 +47,32 @@ function getErrorMessage(error, fallback) {
   return fallback || 'Could not connect to the server. Make sure the backend is running.';
 }
 
+function StatCard({ icon: Icon, label, value, iconClassName, iconBgClassName }) {
+  return (
+    <div className="bg-white rounded-2xl shadow-xl shadow-blue-500/5 border border-gray-100 p-6">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p className="text-sm font-medium text-gray-500">{label}</p>
+          <p className="mt-1 text-3xl font-bold text-gray-900">
+            {Number(value ?? 0).toLocaleString()}
+          </p>
+        </div>
+        <div
+          className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${iconBgClassName}`}
+        >
+          <Icon className={`w-6 h-6 ${iconClassName}`} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Dashboard() {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
 
   const [links, setLinks] = useState([]);
+  const [summary, setSummary] = useState(EMPTY_SUMMARY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
@@ -56,17 +86,23 @@ export default function Dashboard() {
 
     let ignore = false;
 
-    linkApi
-      .getLinks()
-      .then((response) => {
+    Promise.all([linkApi.getLinks(), analyticsApi.getSummary()])
+      .then(([linksResponse, summaryResponse]) => {
         if (ignore) return;
-        const data = response.data;
+        const data = linksResponse.data;
         setLinks(Array.isArray(data) ? data : []);
+
+        const summaryData = summaryResponse.data || {};
+        setSummary({
+          totalLinks: summaryData.totalLinks ?? 0,
+          totalClicks: summaryData.totalClicks ?? 0,
+          clicksToday: summaryData.clicksToday ?? 0,
+        });
       })
       .catch((err) => {
         if (ignore) return;
         setLinks([]);
-        setError(getErrorMessage(err, 'Could not load your links. Please try again.'));
+        setError(getErrorMessage(err, 'Could not load your dashboard. Please try again.'));
       })
       .finally(() => {
         if (!ignore) setLoading(false);
@@ -97,17 +133,28 @@ export default function Dashboard() {
     setReloadKey((key) => key + 1);
   };
 
+  const removeLinkFromState = (id) => {
+    const removed = links.find((link) => link.id === id);
+    setLinks((previous) => previous.filter((link) => link.id !== id));
+    if (removed) {
+      setSummary((previous) => ({
+        ...previous,
+        totalLinks: Math.max(0, previous.totalLinks - 1),
+        totalClicks: Math.max(0, previous.totalClicks - (removed.clickCount ?? 0)),
+      }));
+    }
+    setConfirmingId(null);
+  };
+
   const handleDelete = async (id) => {
     setActionError('');
     setDeletingId(id);
     try {
       await linkApi.deleteLink(id);
-      setLinks((previous) => previous.filter((link) => link.id !== id));
-      setConfirmingId(null);
+      removeLinkFromState(id);
     } catch (err) {
       if (err.response?.status === 404) {
-        setLinks((previous) => previous.filter((link) => link.id !== id));
-        setConfirmingId(null);
+        removeLinkFromState(id);
         setActionError('That link no longer exists, so it was removed from the list.');
       } else {
         setActionError(getErrorMessage(err, 'Could not delete the link. Please try again.'));
@@ -165,7 +212,7 @@ export default function Dashboard() {
             <div>
               <h1 className="text-3xl font-bold text-gray-900 mb-1">Your links</h1>
               <p className="text-gray-600">
-                {loading ? 'Loading…' : `${links.length} ${links.length === 1 ? 'link' : 'links'}`}
+                Manage your links and track their performance at a glance.
               </p>
             </div>
             <Link
@@ -197,7 +244,7 @@ export default function Dashboard() {
               <div className="mx-auto mb-4 w-12 h-12 rounded-full bg-red-50 flex items-center justify-center">
                 <AlertCircle className="w-6 h-6 text-red-600" />
               </div>
-              <h2 className="text-lg font-semibold text-gray-900 mb-1">Could not load your links</h2>
+              <h2 className="text-lg font-semibold text-gray-900 mb-1">Could not load your dashboard</h2>
               <p className="text-sm text-gray-600 mb-6">{error}</p>
               <button
                 type="button"
@@ -208,7 +255,33 @@ export default function Dashboard() {
                 Try again
               </button>
             </div>
-          ) : links.length === 0 ? (
+          ) : (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
+                <StatCard
+                  icon={LinkIcon}
+                  label="Total links"
+                  value={summary.totalLinks}
+                  iconBgClassName="bg-blue-50"
+                  iconClassName="text-blue-600"
+                />
+                <StatCard
+                  icon={MousePointerClick}
+                  label="Total clicks"
+                  value={summary.totalClicks}
+                  iconBgClassName="bg-purple-50"
+                  iconClassName="text-purple-600"
+                />
+                <StatCard
+                  icon={CalendarDays}
+                  label="Clicks today"
+                  value={summary.clicksToday}
+                  iconBgClassName="bg-green-50"
+                  iconClassName="text-green-600"
+                />
+              </div>
+
+              {links.length === 0 ? (
             <div className="bg-white rounded-2xl shadow-xl shadow-blue-500/5 border border-gray-100 p-12 text-center">
               <div className="mx-auto mb-4 w-14 h-14 rounded-full bg-blue-50 flex items-center justify-center">
                 <LinkIcon className="w-7 h-7 text-blue-600" />
@@ -346,6 +419,8 @@ export default function Dashboard() {
                 </table>
               </div>
             </div>
+              )}
+            </>
           )}
         </div>
       </main>
