@@ -5,6 +5,7 @@ import LandingPage from './pages/LandingPage';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import ResetPassword from './pages/ResetPassword';
+import Shorten from './pages/Shorten';
 import VerifyEmail from './pages/VerifyEmail';
 import './App.css';
 
@@ -18,6 +19,7 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/register" element={<Register />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/shorten" element={<Shorten />} />
           <Route path="/verify-email" element={<VerifyEmail />} />
         </Routes>
       </Router>
