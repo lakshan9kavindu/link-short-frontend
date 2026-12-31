@@ -45,6 +45,9 @@ export default function Navbar() {
                 <Link to="/shorten" className="text-gray-600 hover:text-blue-600 font-medium transition-colors">
                   Shorten
                 </Link>
+                <Link to="/dashboard" className="text-gray-600 hover:text-blue-600 font-medium transition-colors">
+                  Dashboard
+                </Link>
                 <span className="text-sm text-gray-600 max-w-40 truncate" title={user?.email}>
                   {user?.name || user?.email}
                 </span>
@@ -96,6 +99,9 @@ export default function Navbar() {
               <>
                 <Link to="/shorten" className="block px-4 py-2 text-gray-600 hover:bg-gray-50 rounded-lg">
                   Shorten
+                </Link>
+                <Link to="/dashboard" className="block px-4 py-2 text-gray-600 hover:bg-gray-50 rounded-lg">
+                  Dashboard
                 </Link>
                 <div className="px-4 py-2 text-sm text-gray-600 truncate" title={user?.email}>
                   Signed in as {user?.name || user?.email}

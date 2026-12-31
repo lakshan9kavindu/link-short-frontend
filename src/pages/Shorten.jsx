@@ -132,6 +132,12 @@ export default function Shorten() {
             <span>Link<span className="text-blue-600">Short</span></span>
           </Link>
           <div className="flex items-center gap-4">
+            <Link
+              to="/dashboard"
+              className="text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors"
+            >
+              Dashboard
+            </Link>
             <span className="hidden sm:inline text-sm text-gray-600 max-w-48 truncate" title={user?.email}>
               {user?.name || user?.email}
             </span>
